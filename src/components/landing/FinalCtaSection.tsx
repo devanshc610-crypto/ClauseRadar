@@ -1,7 +1,6 @@
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { ScrollReveal, TextReveal, WobblyButton } from '../motion';
-import { EDUCATIONAL_DISCLAIMER } from '../../lib/analyzer';
 
 export function FinalCtaSection() {
   const { theme } = useTheme();
@@ -116,7 +115,7 @@ export function FinalCtaSection() {
                 }`}
               >
                 Paste any privacy policy or explore with the built-in sample document inside the
-                scanner. Instant weighted analysis, zero bytes uploaded.
+                scanner. On-device semantic analysis, zero policy text uploaded.
               </p>
 
               <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row">
@@ -131,7 +130,7 @@ export function FinalCtaSection() {
                   isLight ? 'text-[#5b4573]/85' : 'text-[#a99cb8]/78'
                 }`}
               >
-                {EDUCATIONAL_DISCLAIMER}
+                General zero-shot NLI semantic analysis (not trained on OPP-115 or legal corpora) — not legal advice. Built for educational / research demonstration.
               </p>
             </div>
           </div>

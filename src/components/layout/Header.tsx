@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'framer-motion';
-import { Menu, X, ShieldCheck, ArrowRight, Sun, Moon } from 'lucide-react';
+import { Menu, X, ShieldCheck, ArrowRight, Sun, Moon, Search, Volume2, VolumeX } from 'lucide-react';
 import { AnimatedRadar, MagneticButton } from '../motion';
+import { CommandPalette } from './CommandPalette';
+import { PalettePicker } from './PalettePicker';
 import { useAnalysis } from '../../context/AnalysisContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useToast } from '../../context/ToastContext';
+import { useSound } from '../../context/SoundContext';
 
 export interface HeaderProps {
   className?: string;
@@ -28,12 +32,39 @@ export function Header({ className = '' }: HeaderProps) {
   const navigate = useNavigate();
   const { status } = useAnalysis();
   const { theme, toggleTheme } = useTheme();
+  const { showToast } = useToast();
+  const { enabled: soundEnabled, toggleSound, playSwitch } = useSound();
   const isLight = theme === 'light';
   const shouldReduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll();
   const progressScale = useSpring(scrollYProgress, { stiffness: 280, damping: 32, restDelta: 0.001 });
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+
+  // Global Cmd/Ctrl+K shortcut for Command Palette
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const handleToggleTheme = () => {
+    playSwitch();
+    toggleTheme();
+    showToast(isLight ? 'Switched to Dark Mode.' : 'Switched to Light Mode.', 'info');
+  };
+
+  const handleToggleSound = () => {
+    const next = !soundEnabled;
+    toggleSound();
+    showToast(next ? 'Sonar sound effects enabled.' : 'Sound effects muted.', 'info');
+  };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 18);
@@ -106,6 +137,7 @@ export function Header({ className = '' }: HeaderProps) {
   );
 
   return (
+    <>
     <header
       className={`sticky top-0 z-30 transition-all duration-300 ${
         scrolled
@@ -136,7 +168,7 @@ export function Header({ className = '' }: HeaderProps) {
                 isLight ? 'text-[#190e24] group-hover:text-[#0f0717]' : 'text-[#f4eff8] group-hover:text-white'
               }`}
             >
-              Clause<span className={isLight ? 'text-[#d9143f]' : 'text-[#ff2e4c]'}>Radar</span>
+              Clause<span style={{ color: 'var(--brand-b)' }}>Radar</span>
             </span>
             <span className={`block font-mono text-[10px] uppercase tracking-[0.16em] ${isLight ? 'text-[#5b4770]' : 'text-[#a99cb8]'}`}>
               privacy risk engine
@@ -176,11 +208,11 @@ export function Header({ className = '' }: HeaderProps) {
                   <motion.span
                     layoutId="header-nav-indicator"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className={`absolute inset-0 rounded-full border ${
-                      isLight
-                        ? 'bg-gradient-to-r from-[#6d28d9] to-[#be123c] border-[#be123c]/35 shadow-[0_8px_22px_-8px_rgba(190,18,60,0.55)]'
-                        : 'bg-gradient-to-r from-[#2d1240] to-[#5c102b]/92 border-[#ff526b]/38 shadow-[0_0_20px_-6px_rgba(255,46,76,0.58)]'
-                    }`}
+                    className="absolute inset-0 rounded-full border border-white/25"
+                    style={{
+                      backgroundImage: 'linear-gradient(135deg, var(--brand-a), var(--brand-b))',
+                      boxShadow: '0 6px 20px -6px rgba(var(--brand-rgb-b), 0.55)',
+                    }}
                   />
                 )}
                 <span className="relative z-10">{item.label}</span>
@@ -206,13 +238,53 @@ export function Header({ className = '' }: HeaderProps) {
 
           <button
             type="button"
-            onClick={toggleTheme}
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Open command palette (Ctrl+K)"
+            title="Quick jump (Ctrl+K)"
+            className={`hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border font-mono text-[11px] cursor-pointer transition-all duration-200 ${
+              isLight
+                ? 'border-[#5b2182]/16 bg-white/85 text-[#524066] hover:border-[#6d28d9]/45 hover:text-[#190e24]'
+                : 'border-[#c084fc]/20 bg-[#11071a]/82 text-[#a99cb8] hover:border-[#ff526b]/45 hover:text-[#f4eff8]'
+            }`}
+          >
+            <Search className="w-3.5 h-3.5" aria-hidden="true" />
+            <kbd className="text-[10px] opacity-80">Ctrl K</kbd>
+          </button>
+
+          <PalettePicker />
+
+          <button
+            type="button"
+            onClick={handleToggleSound}
+            aria-pressed={soundEnabled}
+            aria-label={soundEnabled ? 'Mute sound effects' : 'Enable subtle sonar sound effects'}
+            title={soundEnabled ? 'Sonar sound: ON (click to mute)' : 'Sonar sound: OFF (click to enable)'}
+            className={`inline-flex items-center justify-center w-9 h-9 rounded-xl border cursor-pointer transition-all duration-200 ${
+              soundEnabled
+                ? isLight
+                  ? 'border-[var(--brand-a)]/55 bg-white text-[var(--brand-a)] shadow-[0_6px_18px_-12px_rgba(var(--brand-rgb-a),0.45)]'
+                  : 'border-[var(--brand-b)]/55 bg-[var(--brand-b)]/14 text-[var(--brand-b-soft)]'
+                : isLight
+                  ? 'border-[#5b2182]/16 bg-white/85 text-[#524066] hover:border-[var(--brand-a)] hover:bg-[#ede3f7]'
+                  : 'border-[var(--glass-border)] bg-[#0d0714]/82 text-[#a99cb8] hover:border-[var(--brand-b)] hover:text-[#f4eff8]'
+            }`}
+          >
+            {soundEnabled ? (
+              <Volume2 className="w-[16px] h-[16px]" aria-hidden="true" />
+            ) : (
+              <VolumeX className="w-[16px] h-[16px]" aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleTheme}
             aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
             title={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
             className={`inline-flex items-center justify-center w-9 h-9 rounded-xl border cursor-pointer transition-all duration-200 ${
               isLight
-                ? 'border-[#5b2182]/16 bg-white/85 hover:border-[#6d28d9]/45 hover:bg-[#ede3f7] shadow-[0_6px_18px_-12px_rgba(45,18,64,0.3)]'
-                : 'border-[#c084fc]/20 bg-[#11071a]/82 hover:border-[#ff526b]/45 hover:bg-[#230e33]'
+                ? 'border-[#5b2182]/16 bg-white/85 hover:border-[var(--brand-a)] hover:bg-[#ede3f7] shadow-[0_6px_18px_-12px_rgba(45,18,64,0.3)]'
+                : 'border-[var(--glass-border)] bg-[#0d0714]/82 hover:border-[var(--brand-b)] hover:bg-white/[0.08]'
             }`}
           >
             {renderThemeIcon()}
@@ -223,11 +295,8 @@ export function Header({ className = '' }: HeaderProps) {
             strength={0.28}
             maxDistance={9}
             radius={18}
-            className={`whitespace-nowrap px-3.5 lg:px-4 py-2 rounded-xl text-sm font-heading font-semibold text-white border transition-shadow gap-1.5 ${
-              isLight
-                ? 'bg-gradient-to-r from-[#d9143f] to-[#6d28d9] border-[#be123c]/35 shadow-[0_10px_26px_-10px_rgba(190,18,60,0.55)] hover:shadow-[0_12px_30px_-8px_rgba(109,40,217,0.55)]'
-                : 'bg-gradient-to-r from-[#ff2e4c] to-[#9d4edd] border-[#ff526b]/45 shadow-[0_10px_28px_-10px_rgba(255,46,76,0.78)] hover:shadow-[0_12px_34px_-8px_rgba(255,46,76,0.92)]'
-            }`}
+            data-cursor-label="SCAN"
+            className="whitespace-nowrap px-3.5 lg:px-4 py-2 rounded-xl text-sm font-heading font-semibold text-white border border-white/20 brand-cta-bg transition-shadow gap-1.5"
           >
             <span>Start Scanning</span>
             <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -238,7 +307,7 @@ export function Header({ className = '' }: HeaderProps) {
         <div className="md:hidden flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={toggleTheme}
+            onClick={handleToggleTheme}
             aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
             title={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
             className={`inline-flex items-center justify-center w-10 h-10 rounded-xl border transition-colors ${
@@ -287,9 +356,7 @@ export function Header({ className = '' }: HeaderProps) {
                 const active = isNavActive(item);
                 const cls = `flex items-center justify-between w-full px-4 py-3 rounded-xl font-heading text-sm font-medium transition-colors ${
                   active
-                    ? isLight
-                      ? 'bg-gradient-to-r from-[#6d28d9] to-[#be123c] text-white border border-[#be123c]/30'
-                      : 'bg-gradient-to-r from-[#2d1240] to-[#5c102b]/85 text-white border border-[#ff526b]/35'
+                    ? 'text-white border border-white/20 brand-cta-bg'
                     : isLight
                       ? 'text-[#524066] hover:text-[#190e24] hover:bg-[#5b2182]/[0.06] border border-transparent'
                       : 'text-[#a99cb8] hover:text-white hover:bg-white/[0.04] border border-transparent'
@@ -306,6 +373,8 @@ export function Header({ className = '' }: HeaderProps) {
               })}
 
               <div className={`pt-2 border-t flex flex-col gap-3 ${isLight ? 'border-[#5b2182]/12' : 'border-white/[0.06]'}`}>
+                <PalettePicker inline />
+
                 <div className="flex items-center justify-between gap-2">
                   <div
                     className={`flex-1 flex items-center gap-2 px-3 py-2 rounded-xl border font-mono text-[11px] ${
@@ -319,7 +388,24 @@ export function Header({ className = '' }: HeaderProps) {
                   </div>
                   <button
                     type="button"
-                    onClick={toggleTheme}
+                    onClick={handleToggleSound}
+                    aria-pressed={soundEnabled}
+                    className={`px-3 py-2 rounded-xl border font-mono text-[11px] inline-flex items-center gap-1.5 ${
+                      isLight
+                        ? 'bg-white/85 border-[#5b2182]/16 text-[#190e24]'
+                        : 'bg-[#12081c]/75 border-[#c084fc]/18 text-[#f4eff8]'
+                    }`}
+                  >
+                    {soundEnabled ? (
+                      <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--brand-b)' }} />
+                    ) : (
+                      <VolumeX className="w-3.5 h-3.5 opacity-70" />
+                    )}
+                    <span>{soundEnabled ? 'SFX' : 'Mute'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleToggleTheme}
                     className={`px-3 py-2 rounded-xl border font-mono text-[11px] inline-flex items-center gap-1.5 ${
                       isLight
                         ? 'bg-white/85 border-[#5b2182]/16 text-[#190e24]'
@@ -333,11 +419,7 @@ export function Header({ className = '' }: HeaderProps) {
 
                 <Link
                   to="/scanner"
-                  className={`inline-flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl text-sm font-heading font-semibold text-white border ${
-                    isLight
-                      ? 'bg-gradient-to-r from-[#d9143f] to-[#6d28d9] border-[#be123c]/35'
-                      : 'bg-gradient-to-r from-[#ff2e4c] to-[#9d4edd] border-[#ff526b]/45'
-                  }`}
+                  className="inline-flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl text-sm font-heading font-semibold text-white border border-white/20 brand-cta-bg"
                 >
                   <span>Start Scanning</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -348,16 +430,23 @@ export function Header({ className = '' }: HeaderProps) {
         )}
       </AnimatePresence>
 
-      {/* Subtle scroll-linked reading progress hairline */}
+      {/* Subtle glowing scroll-linked reading progress line */}
       {!shouldReduceMotion && (
         <motion.div
           aria-hidden="true"
-          style={{ scaleX: progressScale, transformOrigin: '0% 50%' }}
-          className={`pointer-events-none h-[1.5px] w-full bg-gradient-to-r from-[#9d4edd] via-[#ff2e4c] to-[#ff526b] transition-opacity duration-300 ${
-            scrolled ? 'opacity-85' : 'opacity-0'
+          style={{
+            scaleX: progressScale,
+            transformOrigin: '0% 50%',
+            backgroundImage: 'linear-gradient(90deg, var(--brand-a), var(--brand-b), var(--brand-b-soft))',
+            boxShadow: '0 0 12px rgba(var(--brand-rgb-b), 0.72), 0 0 4px rgba(var(--brand-rgb-a), 0.55)',
+          }}
+          className={`pointer-events-none h-[2px] w-full transition-opacity duration-300 ${
+            scrolled ? 'opacity-95' : 'opacity-0'
           }`}
         />
       )}
     </header>
+    <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+    </>
   );
 }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-palette="cyber">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,18 +7,23 @@
       name="description"
       content="ClauseRadar — 100% client-side privacy policy risk analyzer. Scan policy text for high-risk, medium-risk, and privacy-positive clauses directly in your browser."
     />
-    <meta name="theme-color" content="#020104" />
+    <meta name="theme-color" content="#010406" />
     <script>
       (function () {
         try {
           var stored = localStorage.getItem('clauseradar.theme');
           var theme = stored === 'light' || stored === 'dark' ? stored : 'dark';
+          var storedPal = localStorage.getItem('clauseradar.palette');
+          var validPals = ['cyber', 'crimson', 'solar', 'cobalt'];
+          var palette = validPals.indexOf(storedPal) !== -1 ? storedPal : 'cyber';
           document.documentElement.dataset.theme = theme;
+          document.documentElement.dataset.palette = palette;
           document.documentElement.style.colorScheme = theme;
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', theme === 'light' ? '#f6f2fa' : '#020104');
+          if (meta) meta.setAttribute('content', theme === 'light' ? '#f1f8fa' : '#010406');
         } catch (e) {
           document.documentElement.dataset.theme = 'dark';
+          document.documentElement.dataset.palette = 'cyber';
           document.documentElement.style.colorScheme = 'dark';
         }
       })();
@@ -26,7 +31,7 @@
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23020104'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%231a0b24' stroke='%239d4edd' stroke-width='2' stroke-opacity='0.6'/%3E%3Ccircle cx='32' cy='32' r='13' fill='none' stroke='%23c084fc' stroke-width='1.5' stroke-opacity='0.45'/%3E%3Cpath d='M32 32 L48 16 A22 22 0 0 0 32 10 Z' fill='%23ff2e4c' fill-opacity='0.65'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23ff2e4c'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23010406'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%23042f2e' stroke='%2306b6d4' stroke-width='2' stroke-opacity='0.75'/%3E%3Ccircle cx='32' cy='32' r='13' fill='none' stroke='%2334e5a6' stroke-width='1.5' stroke-opacity='0.5'/%3E%3Cpath d='M32 32 L48 16 A22 22 0 0 0 32 10 Z' fill='%2334e5a6' fill-opacity='0.65'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%2322d3ee'/%3E%3C/svg%3E"
     />
     <title>ClauseRadar — Privacy Policy Risk Analyzer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

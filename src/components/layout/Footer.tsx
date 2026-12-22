@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ShieldCheck, Lock } from 'lucide-react';
 import { AnimatedRadar } from '../motion';
+import { FooterWordmark } from '../landing/FooterWordmark';
 import { useTheme } from '../../context/ThemeContext';
 
 export interface FooterProps {
@@ -150,6 +151,8 @@ export function Footer({ className = '' }: FooterProps) {
             </span>
           </p>
         </div>
+        {/* Monumental cursor-masked brand wordmark */}
+        <FooterWordmark />
       </div>
     </footer>
   );

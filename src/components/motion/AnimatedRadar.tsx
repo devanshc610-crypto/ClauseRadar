@@ -86,9 +86,19 @@ export function AnimatedRadar({
   ariaLabel = 'Animated privacy scanning radar',
 }: AnimatedRadarProps) {
   const shouldReduceMotion = useReducedMotion();
-  const { theme } = useTheme();
+  const { theme, paletteMeta } = useTheme();
   const isLight = theme === 'light';
-  const palette = (isLight ? LIGHT_VARIANT_COLORS : DARK_VARIANT_COLORS)[variant];
+  const basePalette = (isLight ? LIGHT_VARIANT_COLORS : DARK_VARIANT_COLORS)[variant];
+  const activeSwatches = isLight ? paletteMeta.lightSwatches : paletteMeta.darkSwatches;
+  const activeRgbB = isLight ? paletteMeta.lightCanvas.cursorLink : paletteMeta.darkCanvas.ripple;
+  const palette: VariantPalette =
+    variant === 'default'
+      ? {
+          primary: activeSwatches[1],
+          secondary: activeSwatches[0],
+          glow: `rgba(${activeRgbB}, ${isLight ? 0.25 : 0.45})`,
+        }
+      : basePalette;
   const sweepDuration = INTENSITY_SPEED[intensity];
   const alpha = INTENSITY_OPACITY[intensity];
 

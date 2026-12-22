@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { useTheme, type Theme } from '../../context/ThemeContext';
+import { useTheme, type PaletteMeta, type Theme } from '../../context/ThemeContext';
 
 export interface ParticleFieldProps {
   density?: number;
@@ -50,47 +50,33 @@ interface ThemePalette {
   orbGlowAlpha: number;
 }
 
-const DARK_PALETTE: ThemePalette = {
-  dots: [
-    '255, 46, 76', // hot red
-    '225, 29, 116', // magenta
-    '168, 85, 247', // electric violet
-    '192, 132, 252', // soft lavender
-    '255, 112, 138', // luminous rose
-  ],
-  linkStroke: (a) => `rgba(192, 132, 252, ${a.toFixed(3)})`,
-  cursorLinkStroke: (a) => `rgba(255, 58, 92, ${a.toFixed(3)})`,
-  cursorHalo: ['rgba(255, 46, 76, 0.22)', 'rgba(168, 85, 247, 0.08)'],
-  clickRipple: '255, 46, 76',
-  ambientWave: '168, 85, 247',
-  orbGlowAlpha: 0.34,
-};
-
-const LIGHT_PALETTE: ThemePalette = {
-  dots: [
-    '109, 40, 217', // crisp plum violet
-    '159, 18, 57', // royal burgundy
-    '225, 29, 72', // rose crimson
-    '124, 58, 237', // bright violet
-    '190, 24, 93', // berry magenta
-  ],
-  linkStroke: (a) => `rgba(109, 40, 217, ${a.toFixed(3)})`,
-  cursorLinkStroke: (a) => `rgba(225, 29, 72, ${a.toFixed(3)})`,
-  cursorHalo: ['rgba(225, 29, 72, 0.12)', 'rgba(109, 40, 217, 0.05)'],
-  clickRipple: '190, 24, 93',
-  ambientWave: '109, 40, 217',
-  orbGlowAlpha: 0.16,
-};
+function buildCanvasPalette(meta: PaletteMeta, isLight: boolean): ThemePalette {
+  const src = isLight ? meta.lightCanvas : meta.darkCanvas;
+  return {
+    dots: src.dots,
+    linkStroke: (a) => `rgba(${src.link}, ${a.toFixed(3)})`,
+    cursorLinkStroke: (a) => `rgba(${src.cursorLink}, ${a.toFixed(3)})`,
+    cursorHalo: src.halo,
+    clickRipple: src.ripple,
+    ambientWave: src.ambientWave,
+    orbGlowAlpha: isLight ? 0.16 : 0.34,
+  };
+}
 
 export function ParticleField({ density = 82, className = '' }: ParticleFieldProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const shouldReduceMotion = useReducedMotion();
-  const { theme } = useTheme();
+  const { theme, paletteMeta } = useTheme();
   const themeRef = useRef<Theme>(theme);
+  const paletteRef = useRef<PaletteMeta>(paletteMeta);
 
   useEffect(() => {
     themeRef.current = theme;
   }, [theme]);
+
+  useEffect(() => {
+    paletteRef.current = paletteMeta;
+  }, [paletteMeta]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -183,7 +169,7 @@ export function ParticleField({ density = 82, className = '' }: ParticleFieldPro
     const renderFrame = (staticOnly: boolean) => {
       const activeTheme = themeRef.current;
       const isLight = activeTheme === 'light';
-      const palette = isLight ? LIGHT_PALETTE : DARK_PALETTE;
+      const palette = buildCanvasPalette(paletteRef.current, isLight);
 
       ctx.clearRect(0, 0, width, height);
 
@@ -233,7 +219,7 @@ export function ParticleField({ density = 82, className = '' }: ParticleFieldPro
         if (rip.isClick && rip.radius > 22) {
           ctx.beginPath();
           ctx.arc(rip.x, rip.y, rip.radius * 0.64, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(168, 85, 247, ${(rip.alpha * 0.55).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(${palette.ambientWave}, ${(rip.alpha * 0.55).toFixed(3)})`;
           ctx.lineWidth = 1;
           ctx.stroke();
         }
@@ -414,7 +400,7 @@ export function ParticleField({ density = 82, className = '' }: ParticleFieldPro
     const onPointerDown = (event: PointerEvent) => {
       const x = event.clientX;
       const y = event.clientY;
-      const palette = themeRef.current === 'light' ? LIGHT_PALETTE : DARK_PALETTE;
+      const palette = buildCanvasPalette(paletteRef.current, themeRef.current === 'light');
 
       // Emit expanding sonar shockwave
       if (ripples.length > 8) ripples.shift();

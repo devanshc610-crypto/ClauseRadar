@@ -1,6 +1,6 @@
 import { Lock, Code2, GraduationCap } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
-import { AnimatedRadar, ScrollReveal, TextReveal } from '../motion';
+import { AnimatedRadar, ScrambleText, ScrollReveal, TextReveal } from '../motion';
 
 const PILLARS = [
   {
@@ -13,9 +13,9 @@ const PILLARS = [
   },
   {
     icon: Code2,
-    title: 'Transparent Heuristics',
+    title: 'Transparent Semantic Rubric',
     description:
-      'Deterministic whole-word regex matching with fixed weights. Every penalty and capped positive bonus is openly displayed alongside your results.',
+      'On-device NLI analysis evaluates context, negation, and conditional phrasing. Every clause shows raw uncalibrated model signals alongside its scoring reason.',
     accentDark: 'text-[#c084fc] border-[#c084fc]/28 bg-[#9d4edd]/14',
     accentLight: 'text-[#6d28d9] border-[#6d28d9]/26 bg-[#ede9fe]',
   },
@@ -23,7 +23,7 @@ const PILLARS = [
     icon: GraduationCap,
     title: 'Academic & Educational Focus',
     description:
-      'Built to sharpen critical reading of privacy policies for students, researchers, and everyday users — clearly framed as a heuristic, not legal advice.',
+      'Built to sharpen critical reading of privacy policies for students, researchers, and everyday users — clearly framed as an educational AI aid, not legal advice.',
     accentDark: 'text-[#ff526b] border-[#ff526b]/28 bg-[#ff2e4c]/12',
     accentLight: 'text-[#be123c] border-[#e11d48]/28 bg-[#ffe4e6]',
   },
@@ -166,7 +166,7 @@ export function WhySection() {
                   }`}
                   aria-hidden="true"
                 />
-                Why ClauseRadar?
+                <ScrambleText text="Why ClauseRadar?" />
               </span>
             </ScrollReveal>
 

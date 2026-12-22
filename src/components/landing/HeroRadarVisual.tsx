@@ -2,27 +2,38 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
 import { ShieldCheck, Cpu, SlidersHorizontal } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
+import { useSound } from '../../context/SoundContext';
 import { AnimatedRadar, FloatingElement } from '../motion';
 import type { RadarIntensity, RadarVariant } from '../motion/AnimatedRadar';
 import { KEYWORD_DB } from '../../lib/analyzer';
 
+export type DemoSignalKey = 'protective' | 'risky' | 'encrypted';
+
+export interface HeroRadarVisualProps {
+  demoSignal?: DemoSignalKey | null;
+}
+
 type ActiveCard = 'high' | 'local' | 'safe' | 'engine' | null;
 
 const RADAR_STATE_BY_CARD: Record<Exclude<ActiveCard, null>, { variant: RadarVariant; intensity: RadarIntensity }> = {
-  high: { variant: 'crimson', intensity: 'intense' },
+  // Keep intensity constant ('normal') so CSS animation-duration never changes mid-rotation
+  // (changing duration on a running @keyframes causes a jarring angle jump/lag in Chromium).
+  high: { variant: 'crimson', intensity: 'normal' },
   local: { variant: 'safe', intensity: 'normal' },
   safe: { variant: 'safe', intensity: 'normal' },
   engine: { variant: 'violet', intensity: 'normal' },
 };
 
-export function HeroRadarVisual() {
+export function HeroRadarVisual({ demoSignal = null }: HeroRadarVisualProps = {}) {
   const shouldReduceMotion = useReducedMotion();
   const { theme } = useTheme();
+  const { playPing } = useSound();
   const isLight = theme === 'light';
   const stageRef = useRef<HTMLDivElement>(null);
   const [canHover, setCanHover] = useState(false);
   const [activeCard, setActiveCard] = useState<ActiveCard>(null);
   const [stageGlow, setStageGlow] = useState({ x: 50, y: 50, active: false });
+  const [pingKey, setPingKey] = useState(0);
 
   const totalTerms =
     KEYWORD_DB.high.terms.length +
@@ -87,12 +98,29 @@ export function HeroRadarVisual() {
     };
   }, [shouldReduceMotion, canHover, rawPitchX, rawPitchY]);
 
-  const radarCfg = activeCard
-    ? RADAR_STATE_BY_CARD[activeCard]
-    : { variant: 'crimson' as RadarVariant, intensity: 'normal' as RadarIntensity };
+  // Pulse a concentric sonar ring whenever the hero mini-scanner clause changes
+  useEffect(() => {
+    if (demoSignal) {
+      setPingKey((k) => k + 1);
+    }
+  }, [demoSignal]);
+
+  const effectiveActiveCard: ActiveCard =
+    activeCard ??
+    (demoSignal === 'risky'
+      ? 'high'
+      : demoSignal === 'encrypted'
+        ? 'local'
+        : demoSignal === 'protective'
+          ? 'safe'
+          : null);
+
+  const radarCfg = effectiveActiveCard
+    ? RADAR_STATE_BY_CARD[effectiveActiveCard]
+    : { variant: 'default' as RadarVariant, intensity: 'normal' as RadarIntensity };
 
   const cardOpacityClass = (card: Exclude<ActiveCard, null>) =>
-    activeCard && activeCard !== card ? 'opacity-65 scale-[0.985]' : 'opacity-100 scale-100';
+    effectiveActiveCard && effectiveActiveCard !== card ? 'opacity-65 scale-[0.985]' : 'opacity-100 scale-100';
 
   const bloomBackground = isLight
     ? activeCard === 'safe' || activeCard === 'local'
@@ -321,21 +349,44 @@ export function HeroRadarVisual() {
           090°
         </span>
 
-        {/* Centerpiece Radar (responsive scale via wrapper) */}
-        <motion.div
+        {/* Centerpiece Radar (click to emit concentric sonar ping) */}
+        <motion.button
+          type="button"
+          onClick={() => {
+            setPingKey((k) => k + 1);
+            playPing();
+          }}
+          data-cursor-label="PING"
+          aria-label="Emit radar sonar ping"
+          title="Click to emit sonar ping"
           initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.88 }}
           animate={{ opacity: 1, scale: 1 }}
+          whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
           transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-10 flex items-center justify-center scale-[0.72] sm:scale-[0.94] lg:scale-100"
+          className="relative z-10 flex items-center justify-center rounded-full scale-[0.72] sm:scale-[0.94] lg:scale-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-b)]"
         >
+          {pingKey > 0 && !shouldReduceMotion && (
+            <motion.span
+              key={pingKey}
+              aria-hidden="true"
+              initial={{ scale: 0.3, opacity: 0.95 }}
+              animate={{ scale: 1.55, opacity: 0 }}
+              transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-none absolute inset-0 rounded-full border-2"
+              style={{
+                borderColor: 'var(--brand-b)',
+                boxShadow: '0 0 28px rgba(var(--brand-rgb-b), 0.7)',
+              }}
+            />
+          )}
           <AnimatedRadar
             size={280}
             variant={radarCfg.variant}
             intensity={radarCfg.intensity}
             showBlips={true}
-            ariaLabel="ClauseRadar crimson privacy scanning radar centerpiece"
+            ariaLabel="ClauseRadar privacy scanning radar centerpiece"
           />
-        </motion.div>
+        </motion.button>
 
         {/* Floating Glass Panel 1 — Top Left: High-Risk Sample Signal */}
         <FloatingElement
@@ -561,7 +612,7 @@ export function HeroRadarVisual() {
               }`}
             >
               <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-              <span>heuristic engine</span>
+              <span>semantic nli</span>
             </div>
             <div className="mt-1.5 flex items-center gap-2 whitespace-nowrap">
               <span
@@ -569,7 +620,7 @@ export function HeroRadarVisual() {
                   isLight ? 'text-[#190e24]' : 'text-[#f4eff8]'
                 }`}
               >
-                3 Signal Tiers
+                10 Practice Axes
               </span>
               <div className="flex items-center gap-1" aria-hidden="true">
                 <span className={`h-2 w-2 rounded-full ${isLight ? 'bg-[#d9143f]' : 'bg-[#ff3b5c] shadow-[0_0_6px_#ff3b5c]'}`} />
@@ -596,7 +647,7 @@ export function HeroRadarVisual() {
           isLight ? 'text-[#5b4573]/85' : 'text-[#7c6d8f]'
         }`}
       >
-        illustrative preview · {totalTerms} tracked terms · hover panels to inspect
+        illustrative preview · {totalTerms} baseline terms · click radar to ping
       </p>
     </div>
   );

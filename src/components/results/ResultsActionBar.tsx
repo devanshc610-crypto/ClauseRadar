@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Check,
   Clock,
@@ -12,6 +13,8 @@ import {
 } from 'lucide-react';
 import { formatSemanticReportText, type SemanticAnalysisResult } from '../../lib/semantic';
 import { useTheme } from '../../context/ThemeContext';
+import { useToast } from '../../context/ToastContext';
+import { useSound } from '../../context/SoundContext';
 import { MagneticButton, WobblyButton } from '../motion';
 import {
   buildReportFilename,
@@ -28,8 +31,12 @@ type CopyState = 'idle' | 'copied' | 'error';
 
 export function ResultsActionBar({ result }: ResultsActionBarProps) {
   const { theme } = useTheme();
+  const { showToast } = useToast();
+  const { playCopy } = useSound();
+  const shouldReduceMotion = useReducedMotion();
   const isLight = theme === 'light';
   const [copyState, setCopyState] = useState<CopyState>('idle');
+  const [copyBurst, setCopyBurst] = useState(0);
   const [downloaded, setDownloaded] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
   const downloadTimerRef = useRef<number | null>(null);
@@ -44,6 +51,14 @@ export function ResultsActionBar({ result }: ResultsActionBarProps) {
   const handleCopy = async () => {
     const ok = await copyTextToClipboard(formatSemanticReportText(result));
     setCopyState(ok ? 'copied' : 'error');
+    if (ok) {
+      setCopyBurst((b) => b + 1);
+      playCopy();
+    }
+    showToast(
+      ok ? 'Semantic report copied to clipboard.' : 'Could not copy report to clipboard.',
+      ok ? 'success' : 'warning'
+    );
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
     copyTimerRef.current = window.setTimeout(() => setCopyState('idle'), 2400);
   };
@@ -53,6 +68,7 @@ export function ResultsActionBar({ result }: ResultsActionBarProps) {
     const filename = buildReportFilename(result.analyzedAt);
     downloadTextFile(content, filename);
     setDownloaded(true);
+    showToast(`Downloaded ${filename}`, 'success');
     if (downloadTimerRef.current !== null) window.clearTimeout(downloadTimerRef.current);
     downloadTimerRef.current = window.setTimeout(() => setDownloaded(false), 2200);
   };
@@ -138,42 +154,110 @@ export function ResultsActionBar({ result }: ResultsActionBarProps) {
 
         {/* Actions */}
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <WobblyButton
-            variant="secondary"
-            size="sm"
-            onClick={handleCopy}
-            ariaLabel={
-              copyState === 'copied'
-                ? 'Report copied to clipboard'
-                : copyState === 'error'
-                  ? 'Failed to copy report'
-                  : 'Copy formatted report to clipboard'
-            }
-            className={
-              copyState === 'copied'
-                ? successBtnClass
-                : copyState === 'error'
-                  ? errorBtnClass
-                  : neutralSecondaryLightClass
-            }
-          >
-            {copyState === 'copied' ? (
-              <>
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                Copied!
-              </>
-            ) : copyState === 'error' ? (
-              <>
-                <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                Copy failed
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                Copy Results
-              </>
-            )}
-          </WobblyButton>
+          <div className="relative inline-flex">
+            {/* Glowing ring burst on copy success */}
+            <AnimatePresence>
+              {copyBurst > 0 && copyState === 'copied' && !shouldReduceMotion && (
+                <motion.span
+                  key={copyBurst}
+                  aria-hidden="true"
+                  initial={{ scale: 0.78, opacity: 0.9 }}
+                  animate={{ scale: 1.55, opacity: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.58, ease: [0.22, 1, 0.36, 1] }}
+                  className="pointer-events-none absolute inset-0 rounded-xl border-2"
+                  style={{
+                    borderColor: isLight ? '#047857' : '#34e5a6',
+                    boxShadow: isLight
+                      ? '0 0 18px rgba(4, 120, 87, 0.45)'
+                      : '0 0 22px rgba(52, 229, 166, 0.65)',
+                  }}
+                />
+              )}
+            </AnimatePresence>
+
+            {/* Floating +Copied badge */}
+            <AnimatePresence>
+              {copyState === 'copied' && !shouldReduceMotion && (
+                <motion.span
+                  key={`badge-${copyBurst}`}
+                  aria-hidden="true"
+                  initial={{ opacity: 0, y: 6, scale: 0.8 }}
+                  animate={{ opacity: 1, y: -26, scale: 1 }}
+                  exit={{ opacity: 0, y: -38, scale: 0.9 }}
+                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                  className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em]"
+                  style={{
+                    borderColor: isLight ? 'rgba(4,120,87,0.4)' : 'rgba(52,229,166,0.5)',
+                    backgroundColor: isLight ? '#d1fae5' : 'rgba(10,36,28,0.94)',
+                    color: isLight ? '#065f46' : '#34e5a6',
+                  }}
+                >
+                  +Copied
+                </motion.span>
+              )}
+            </AnimatePresence>
+
+            <WobblyButton
+              variant="secondary"
+              size="sm"
+              onClick={handleCopy}
+              data-cursor-label="COPY"
+              ariaLabel={
+                copyState === 'copied'
+                  ? 'Report copied to clipboard'
+                  : copyState === 'error'
+                    ? 'Failed to copy report'
+                    : 'Copy formatted report to clipboard'
+              }
+              className={
+                copyState === 'copied'
+                  ? successBtnClass
+                  : copyState === 'error'
+                    ? errorBtnClass
+                    : neutralSecondaryLightClass
+              }
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                {copyState === 'copied' ? (
+                  <motion.span
+                    key="copied"
+                    initial={shouldReduceMotion ? { opacity: 1 } : { scale: 0.65, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.75, opacity: 0 }}
+                    transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    Copied!
+                  </motion.span>
+                ) : copyState === 'error' ? (
+                  <motion.span
+                    key="error"
+                    initial={shouldReduceMotion ? { opacity: 1 } : { scale: 0.8, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    Copy failed
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="idle"
+                    initial={shouldReduceMotion ? { opacity: 1 } : { scale: 0.85, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.85, opacity: 0 }}
+                    transition={{ duration: 0.14 }}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    Copy Results
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </WobblyButton>
+          </div>
 
           <WobblyButton
             variant="secondary"

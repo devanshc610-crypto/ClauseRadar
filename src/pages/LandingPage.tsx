@@ -7,6 +7,8 @@ import {
   FeaturesSection,
   WhySection,
   FinalCtaSection,
+  SignalMarquee,
+  ScrollRail,
 } from '../components/landing';
 
 export default function LandingPage() {
@@ -28,7 +30,9 @@ export default function LandingPage() {
 
   return (
     <div className="flex flex-col w-full">
+      <ScrollRail />
       <HeroSection />
+      <SignalMarquee />
 
       {/* Subtle hairline divider */}
       <div aria-hidden="true" className="mx-auto w-full max-w-7xl px-5 sm:px-8">

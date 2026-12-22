@@ -18,15 +18,16 @@ export interface WobblyButtonProps {
   ariaLabel?: string;
   title?: string;
   fullWidth?: boolean;
+  'data-cursor-label'?: string;
 }
 
 const VARIANT_CLASSES: Record<WobblyButtonVariant, string> = {
   primary:
-    'text-white font-semibold border border-[#ff526b]/55 bg-gradient-to-br from-[#ff2e4c] via-[#c81d4e] to-[#7b2cbf] shadow-[0_12px_34px_-12px_rgba(255,46,76,0.72),inset_0_1px_0_rgba(255,255,255,0.22)] hover:shadow-[0_16px_42px_-10px_rgba(255,46,76,0.88),0_0_26px_rgba(157,78,221,0.38),inset_0_1px_0_rgba(255,255,255,0.3)]',
+    'text-white font-semibold border border-white/20 brand-cta-bg',
   secondary:
-    'text-[#f4eff8] font-medium border border-[#c084fc]/30 bg-[#1a0b24]/80 hover:border-[#ff526b]/55 hover:bg-[#2d1240]/85 shadow-[0_10px_28px_-14px_rgba(157,78,221,0.5),inset_0_1px_0_rgba(255,255,255,0.08)]',
+    'text-[var(--text)] font-medium border border-[var(--glass-border)] bg-[var(--surface-elevated)] hover:border-[var(--brand-b)] hover:brightness-110 shadow-[0_10px_28px_-14px_rgba(var(--brand-rgb-a),0.45)]',
   ghost:
-    'text-[#a99cb8] font-medium border border-white/10 bg-white/[0.03] hover:text-[#f4eff8] hover:border-[#c084fc]/35 hover:bg-white/[0.07]',
+    'text-[var(--text-muted)] font-medium border border-[var(--glass-border)] bg-white/[0.03] hover:text-[var(--text)] hover:border-[var(--brand-a)] hover:bg-white/[0.07]',
 };
 
 const SIZE_CLASSES: Record<WobblyButtonSize, string> = {
@@ -58,6 +59,7 @@ export function WobblyButton({
   ariaLabel,
   title,
   fullWidth = false,
+  'data-cursor-label': cursorLabel,
 }: WobblyButtonProps) {
   const shouldReduceMotion = useReducedMotion();
   const physics = SIZE_PHYSICS[size];
@@ -116,6 +118,7 @@ export function WobblyButton({
           onClick={onClick as (event: MouseEvent<HTMLAnchorElement>) => void}
           aria-label={ariaLabel}
           title={title}
+          data-cursor-label={cursorLabel}
           className={classes}
         >
           {innerContent}
@@ -132,6 +135,7 @@ export function WobblyButton({
           onClick={onClick as (event: MouseEvent<HTMLAnchorElement>) => void}
           aria-label={ariaLabel}
           title={title}
+          data-cursor-label={cursorLabel}
           className={classes}
         >
           {innerContent}
@@ -147,6 +151,7 @@ export function WobblyButton({
       onClick={onClick as (event: MouseEvent<HTMLButtonElement>) => void}
       aria-label={ariaLabel}
       title={title}
+      data-cursor-label={cursorLabel}
       className={`group ${classes}`}
       {...motionProps}
     >

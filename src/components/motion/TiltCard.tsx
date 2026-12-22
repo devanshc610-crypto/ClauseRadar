@@ -83,19 +83,39 @@ export function TiltCard({
             className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300"
             style={{
               opacity: glare.active ? 1 : 0,
-              background: `radial-gradient(420px circle at ${glare.x}% ${glare.y}%, rgba(192, 132, 252, ${glareOpacity}), rgba(255, 46, 76, ${glareOpacity * 0.45}) 38%, transparent 70%)`,
+              background: `radial-gradient(420px circle at ${glare.x}% ${glare.y}%, rgba(var(--brand-rgb-a), ${glareOpacity}), rgba(var(--brand-rgb-b), ${glareOpacity * 0.55}) 38%, transparent 72%)`,
             }}
           />
         )}
 
-        {/* Subtle glare border highlight */}
+        {/* Ambient glass edge specular rim (shifts gently with pointer angle) */}
         {interactive && (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300"
             style={{
-              opacity: glare.active ? 0.9 : 0,
-              boxShadow: 'inset 0 0 0 1px rgba(255, 82, 107, 0.35)',
+              opacity: glare.active ? 0.92 : 0.36,
+              background: `linear-gradient(${Math.round(115 + (glare.x - 50) * 0.65)}deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.06) 22%, transparent 48%, rgba(var(--brand-rgb-b), 0.14) 100%)`,
+              WebkitMask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
+              WebkitMaskComposite: 'xor',
+              maskComposite: 'exclude',
+              padding: '1px',
+            }}
+          />
+        )}
+
+        {/* Crisp cursor-tracking glowing border trace */}
+        {interactive && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300"
+            style={{
+              opacity: glare.active ? 0.95 : 0,
+              background: `radial-gradient(260px circle at ${glare.x}% ${glare.y}%, rgba(var(--brand-rgb-b), 0.55), transparent 65%)`,
+              WebkitMask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
+              WebkitMaskComposite: 'xor',
+              maskComposite: 'exclude',
+              padding: '1.25px',
             }}
           />
         )}

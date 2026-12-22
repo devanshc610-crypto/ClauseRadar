@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ParticleField, SpotlightCursor } from '../motion';
+import { AmbientBlobs, CursorBadge, ParticleField, SpotlightCursor } from '../motion';
 import { Header } from './Header';
 import { Footer } from './Footer';
 
@@ -25,18 +25,17 @@ export function Layout({ children }: LayoutProps) {
         Skip to main content
       </a>
 
-      {/* Persistent ambient gradient blobs */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <div className="ambient-blob ambient-blob-1" />
-        <div className="ambient-blob ambient-blob-2" />
-        <div className="ambient-blob ambient-blob-3" />
-      </div>
+      {/* Scroll-velocity-reactive morphing ambient gradient blobs */}
+      <AmbientBlobs />
 
       {/* Interactive 3-layer canvas constellation, cursor tether web & click sonar bursts */}
       <ParticleField density={82} />
 
       {/* Dual-layer mouse spotlight */}
       <SpotlightCursor />
+
+      {/* Contextual spring-following cursor pill badge */}
+      <CursorBadge />
 
       {/* Subtle film grain texture */}
       <div aria-hidden="true" className="noise-overlay" />

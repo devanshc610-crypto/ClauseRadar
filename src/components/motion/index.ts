@@ -21,3 +21,12 @@ export {
 } from './AnimatedRadar';
 export { FloatingElement, type FloatingElementProps } from './FloatingElement';
 export { ParticleField, type ParticleFieldProps } from './ParticleField';
+export {
+  InteractiveHeadline,
+  type InteractiveHeadlineProps,
+  type InteractiveHeadlineLine,
+} from './InteractiveHeadline';
+export { ScrambleText, type ScrambleTextProps } from './ScrambleText';
+export { AmbientBlobs } from './AmbientBlobs';
+export { CursorBadge } from './CursorBadge';
+export { VelocitySkew, type VelocitySkewProps } from './VelocitySkew';

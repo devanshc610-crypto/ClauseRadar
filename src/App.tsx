@@ -2,6 +2,8 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { ThemeProvider } from './context/ThemeContext';
+import { ToastProvider } from './context/ToastContext';
+import { SoundProvider } from './context/SoundContext';
 import { AnalysisProvider } from './context/AnalysisContext';
 import { Layout } from './components/layout';
 import { AnimatedRadar } from './components/motion';
@@ -28,22 +30,26 @@ function RouteFallback() {
 export default function App() {
   return (
     <ThemeProvider>
-      <MotionConfig reducedMotion="user">
-        <AnalysisProvider>
-          <BrowserRouter>
-            <Layout>
-              <Suspense fallback={<RouteFallback />}>
-                <Routes>
-                  <Route path="/" element={<LandingPage />} />
-                  <Route path="/scanner" element={<ScannerPage />} />
-                  <Route path="/results" element={<ResultsPage />} />
-                  <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
-              </Suspense>
-            </Layout>
-          </BrowserRouter>
-        </AnalysisProvider>
-      </MotionConfig>
+      <SoundProvider>
+        <ToastProvider>
+          <MotionConfig reducedMotion="user">
+            <AnalysisProvider>
+              <BrowserRouter>
+                <Layout>
+                  <Suspense fallback={<RouteFallback />}>
+                    <Routes>
+                      <Route path="/" element={<LandingPage />} />
+                      <Route path="/scanner" element={<ScannerPage />} />
+                      <Route path="/results" element={<ResultsPage />} />
+                      <Route path="*" element={<Navigate to="/" replace />} />
+                    </Routes>
+                  </Suspense>
+                </Layout>
+              </BrowserRouter>
+            </AnalysisProvider>
+          </MotionConfig>
+        </ToastProvider>
+      </SoundProvider>
     </ThemeProvider>
   );
 }

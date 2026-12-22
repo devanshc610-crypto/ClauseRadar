@@ -9,7 +9,10 @@ export interface SpotlightCursorProps {
 
 export function SpotlightCursor({ enabled = true, className = '' }: SpotlightCursorProps) {
   const shouldReduceMotion = useReducedMotion();
-  const { theme } = useTheme();
+  const { theme, paletteMeta } = useTheme();
+  const isLight = theme === 'light';
+  const washRgb = isLight ? paletteMeta.lightCanvas.link : paletteMeta.darkCanvas.link;
+  const coreRgb = isLight ? paletteMeta.lightCanvas.cursorLink : paletteMeta.darkCanvas.cursorLink;
   const [canHover, setCanHover] = useState(false);
   const [active, setActive] = useState(false);
 
@@ -78,8 +81,6 @@ export function SpotlightCursor({ enabled = true, className = '' }: SpotlightCur
 
   if (!enabled || shouldReduceMotion || !canHover) return null;
 
-  const isLight = theme === 'light';
-
   return (
     <div
       aria-hidden="true"
@@ -92,8 +93,8 @@ export function SpotlightCursor({ enabled = true, className = '' }: SpotlightCur
         className="absolute left-0 top-0 h-[820px] w-[820px] rounded-full will-change-transform transition-[background] duration-300"
         style={{
           background: isLight
-            ? 'radial-gradient(circle, rgba(168, 85, 247, 0.11) 0%, rgba(225, 29, 72, 0.06) 38%, transparent 72%)'
-            : 'radial-gradient(circle, rgba(157, 78, 221, 0.18) 0%, rgba(92, 16, 43, 0.13) 38%, transparent 72%)',
+            ? `radial-gradient(circle, rgba(${washRgb}, 0.1) 0%, rgba(${coreRgb}, 0.055) 38%, transparent 72%)`
+            : `radial-gradient(circle, rgba(${washRgb}, 0.16) 0%, rgba(${coreRgb}, 0.1) 38%, transparent 72%)`,
           transform: 'translate3d(calc(var(--mx, 50vw) - 410px), calc(var(--my, 50vh) - 410px), 0)',
           filter: 'blur(28px)',
         }}
@@ -103,8 +104,8 @@ export function SpotlightCursor({ enabled = true, className = '' }: SpotlightCur
         className="absolute left-0 top-0 h-[300px] w-[300px] rounded-full will-change-transform transition-[background] duration-300"
         style={{
           background: isLight
-            ? 'radial-gradient(circle, rgba(225, 29, 72, 0.09) 0%, rgba(168, 85, 247, 0.05) 46%, transparent 76%)'
-            : 'radial-gradient(circle, rgba(255, 46, 76, 0.17) 0%, rgba(192, 132, 252, 0.07) 45%, transparent 76%)',
+            ? `radial-gradient(circle, rgba(${coreRgb}, 0.09) 0%, rgba(${washRgb}, 0.045) 46%, transparent 76%)`
+            : `radial-gradient(circle, rgba(${coreRgb}, 0.17) 0%, rgba(${washRgb}, 0.07) 45%, transparent 76%)`,
           transform: 'translate3d(calc(var(--mx, 50vw) - 150px), calc(var(--my, 50vh) - 150px), 0)',
           filter: 'blur(14px)',
         }}

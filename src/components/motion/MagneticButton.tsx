@@ -18,6 +18,7 @@ export interface MagneticButtonProps {
   title?: string;
   target?: string;
   rel?: string;
+  'data-cursor-label'?: string;
 }
 
 /** Soft-saturation resistance curve so motion feels weighted near maxDistance */
@@ -41,6 +42,7 @@ export function MagneticButton({
   title,
   target,
   rel,
+  'data-cursor-label': cursorLabel,
 }: MagneticButtonProps) {
   const outerRef = useRef<HTMLDivElement>(null);
   const shouldReduceMotion = useReducedMotion();
@@ -212,7 +214,7 @@ export function MagneticButton({
   };
 
   return (
-    <div ref={outerRef} className="inline-flex">
+    <div ref={outerRef} className="inline-flex" data-cursor-label={cursorLabel}>
       <motion.div
         style={innerStyle}
         data-hovered={hovered || undefined}

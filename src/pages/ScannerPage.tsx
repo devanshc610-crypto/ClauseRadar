@@ -15,6 +15,7 @@ import {
 import { AlertTriangle, FileCode2, RefreshCw } from 'lucide-react';
 import { useAnalysis } from '../context/AnalysisContext';
 import { useTheme } from '../context/ThemeContext';
+import { useToast } from '../context/ToastContext';
 import { SAMPLE_POLICY } from '../lib/analyzer';
 import {
   InspectionSidebar,
@@ -31,6 +32,7 @@ export default function ScannerPage() {
   const shouldReduceMotion = useReducedMotion();
   const shakeControls = useAnimation();
   const { theme } = useTheme();
+  const { showToast } = useToast();
   const isLight = theme === 'light';
 
   const {
@@ -115,6 +117,7 @@ export default function ScannerPage() {
     setDropError(null);
     setValidationError(null);
     if (error) clearError();
+    showToast('Sample policy loaded — press Analyze Policy to scan.', 'info');
     textareaRef.current?.focus();
   };
 
@@ -124,6 +127,7 @@ export default function ScannerPage() {
     setFileSize(null);
     setDropError(null);
     setValidationError(null);
+    showToast('Draft and saved report cleared.', 'info');
     textareaRef.current?.focus();
   };
 

@@ -1,6 +1,9 @@
+import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { FileText, Radar, ShieldAlert } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
-import { ScrollReveal, TextReveal, TiltCard } from '../motion';
+import { useSound } from '../../context/SoundContext';
+import { ScrambleText, ScrollReveal, TextReveal, TiltCard } from '../motion';
 
 const STEPS = [
   {
@@ -49,7 +52,9 @@ const STEPS = [
 
 export function HowItWorksSection() {
   const { theme } = useTheme();
+  const { playClick } = useSound();
   const isLight = theme === 'light';
+  const [activeStep, setActiveStep] = useState(0);
 
   return (
     <section
@@ -72,7 +77,7 @@ export function HowItWorksSection() {
                 }`}
                 aria-hidden="true"
               />
-              How It Works
+              <ScrambleText text="How It Works" />
             </span>
           </ScrollReveal>
 
@@ -100,8 +105,56 @@ export function HowItWorksSection() {
           </ScrollReveal>
         </div>
 
+        {/* Shared-element layoutId step tabs */}
+        <div
+          role="tablist"
+          aria-label="Workflow steps"
+          className={`mt-10 inline-flex flex-wrap items-center gap-1 rounded-full border p-1 backdrop-blur-md ${
+            isLight
+              ? 'border-[#5b2182]/14 bg-white/75'
+              : 'border-[var(--glass-border)] bg-[#0b0613]/75'
+          }`}
+        >
+          {STEPS.map((step, idx) => {
+            const active = activeStep === idx;
+            return (
+              <button
+                key={step.num}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setActiveStep(idx);
+                  playClick();
+                }}
+                className={`relative rounded-full px-3.5 py-1.5 font-mono text-[11px] font-medium transition-colors cursor-pointer ${
+                  active
+                    ? 'text-white'
+                    : isLight
+                      ? 'text-[#524066] hover:text-[#190e24]'
+                      : 'text-[#a99cb8] hover:text-white'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="how-it-works-active-tab"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-full"
+                    style={{
+                      backgroundImage: 'linear-gradient(135deg, var(--brand-a), var(--brand-b))',
+                      boxShadow: '0 4px 16px -4px rgba(var(--brand-rgb-b), 0.6)',
+                    }}
+                  />
+                )}
+                <span className="relative z-10">{step.num} · {step.title.split(' ')[0]}</span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Steps Grid with Connecting Flow Line */}
-        <div className="relative mt-14">
+        <div className="relative mt-7">
           {/* Connecting flow line (desktop horizontal) */}
           <div
             aria-hidden="true"
@@ -117,7 +170,28 @@ export function HowItWorksSection() {
               const Icon = step.icon;
               return (
                 <ScrollReveal key={step.num} delay={index * 0.1} className="h-full">
-                  <TiltCard maxTilt={6} glareOpacity={0.14} className="h-full">
+                  <div
+                    onMouseEnter={() => setActiveStep(index)}
+                    onClick={() => {
+                      setActiveStep(index);
+                      playClick();
+                    }}
+                    className="relative h-full rounded-2xl"
+                    data-cursor-label={`STEP ${step.num}`}
+                  >
+                    {activeStep === index && (
+                      <motion.span
+                        layoutId="how-it-works-active-ring"
+                        transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -inset-[2px] rounded-[18px] border"
+                        style={{
+                          borderColor: 'rgba(var(--brand-rgb-b), 0.65)',
+                          boxShadow: '0 0 26px -8px rgba(var(--brand-rgb-b), 0.55)',
+                        }}
+                      />
+                    )}
+                    <TiltCard maxTilt={6} glareOpacity={0.14} className="h-full">
                     <article className="glass-panel group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-7">
                       {/* Top radial glow accent */}
                       <div
@@ -176,6 +250,7 @@ export function HowItWorksSection() {
                       </div>
                     </article>
                   </TiltCard>
+                  </div>
                 </ScrollReveal>
               );
             })}
