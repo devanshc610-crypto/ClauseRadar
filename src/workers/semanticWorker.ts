@@ -31,6 +31,55 @@ import type {
 // Strictly client-side caching & zero local-file assumptions
 env.allowLocalModels = false;
 env.useBrowserCache = true;
+// We are already running inside a dedicated Web Worker — avoid spawning a nested WASM proxy worker
+try {
+  const wasmCfg = (env.backends as { onnx?: { wasm?: { proxy?: boolean } } } | undefined)?.onnx?.wasm;
+  if (wasmCfg) wasmCfg.proxy = false;
+} catch {
+  // Ignore if backend config shape differs
+}
+
+// Pre-build flat atomic hypothesis array once at module scope (zero per-scan rebuilding)
+const FLAT_HYPOTHESES: string[] = [];
+const CATEGORY_SLICES: Array<{ riskyStart: number; riskyEnd: number; protStart: number; protEnd: number }> = [];
+for (const entry of PRIVACY_TAXONOMY) {
+  const riskyStart = FLAT_HYPOTHESES.length;
+  FLAT_HYPOTHESES.push(...entry.riskyHypotheses);
+  const riskyEnd = FLAT_HYPOTHESES.length;
+  const protStart = FLAT_HYPOTHESES.length;
+  FLAT_HYPOTHESES.push(...entry.protectiveHypotheses);
+  const protEnd = FLAT_HYPOTHESES.length;
+  CATEGORY_SLICES.push({ riskyStart, riskyEnd, protStart, protEnd });
+}
+const UNCONDITIONAL_INDEX = FLAT_HYPOTHESES.length;
+FLAT_HYPOTHESES.push(UNCONDITIONAL_HYPOTHESIS);
+
+// Bounded in-memory LRU cache: normalized clause text -> raw NLI scores (instant 0ms on duplicates & rescans)
+const MAX_CACHE_ENTRIES = 500;
+const clauseScoreCache = new Map<string, NliScores[]>();
+
+function normalizeCacheKey(text: string): string {
+  return text.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function getCachedScores(key: string): NliScores[] | undefined {
+  const hit = clauseScoreCache.get(key);
+  if (hit) {
+    // Refresh LRU position
+    clauseScoreCache.delete(key);
+    clauseScoreCache.set(key, hit);
+  }
+  return hit;
+}
+
+function setCachedScores(key: string, scores: NliScores[]): void {
+  if (clauseScoreCache.has(key)) clauseScoreCache.delete(key);
+  clauseScoreCache.set(key, scores);
+  if (clauseScoreCache.size > MAX_CACHE_ENTRIES) {
+    const oldest = clauseScoreCache.keys().next().value;
+    if (oldest !== undefined) clauseScoreCache.delete(oldest);
+  }
+}
 
 interface LoadedEngine {
   tokenizer: Awaited<ReturnType<typeof AutoTokenizer.from_pretrained>>;
@@ -246,25 +295,14 @@ async function handleAnalyze(request: Extract<WorkerRequest, { type: 'analyze' }
   try {
     const cached = await detectCachedModel();
     const { clauses, truncatedCount } = segmentPolicyText(text, maxClauses);
-    // Flatten all atomic risky & protective propositions for a single batched pass per clause
-    const flatHypotheses: string[] = [];
-    const slices: Array<{ riskyStart: number; riskyEnd: number; protStart: number; protEnd: number }> = [];
-    for (const entry of PRIVACY_TAXONOMY) {
-      const riskyStart = flatHypotheses.length;
-      flatHypotheses.push(...entry.riskyHypotheses);
-      const riskyEnd = flatHypotheses.length;
-      const protStart = flatHypotheses.length;
-      flatHypotheses.push(...entry.protectiveHypotheses);
-      const protEnd = flatHypotheses.length;
-      slices.push({ riskyStart, riskyEnd, protStart, protEnd });
-    }
-    const unconditionalIndex = flatHypotheses.length;
-    flatHypotheses.push(UNCONDITIONAL_HYPOTHESIS);
 
     const pickMaxEntailment = (arr: NliScores[]): NliScores =>
       arr.reduce((best, cur) => (cur.entailment > best.entailment ? cur : best));
 
     const findings: SemanticClauseFinding[] = [];
+    const inferStart = performance.now();
+    let freshInferences = 0;
+    let cacheHits = 0;
 
     for (let i = 0; i < clauses.length; i++) {
       if (cancelledRequests.has(requestId)) {
@@ -274,6 +312,19 @@ async function handleAnalyze(request: Extract<WorkerRequest, { type: 'analyze' }
       }
 
       const clause = clauses[i];
+      const cacheKey = normalizeCacheKey(clause.text);
+      const cachedScores = getCachedScores(cacheKey);
+      const elapsedSec = (performance.now() - inferStart) / 1000;
+      const clausesPerSec =
+        freshInferences > 0 && elapsedSec > 0.1
+          ? Number((freshInferences / elapsedSec).toFixed(1))
+          : undefined;
+      const remaining = clauses.length - i;
+      const etaSeconds =
+        clausesPerSec && clausesPerSec > 0
+          ? Math.max(1, Math.round(remaining / clausesPerSec))
+          : undefined;
+
       post({
         type: 'progress',
         requestId,
@@ -283,15 +334,28 @@ async function handleAnalyze(request: Extract<WorkerRequest, { type: 'analyze' }
           totalClauses: clauses.length,
           currentExcerpt: clause.text.slice(0, 96),
           percent: clauses.length > 0 ? Math.round((i / clauses.length) * 100) : 100,
-          message: `Classifying clause ${i + 1} of ${clauses.length} locally (${engine.backend.toUpperCase()})…`,
+          etaSeconds,
+          clausesPerSec,
+          cacheHits,
+          message: cachedScores
+            ? `Reusing cached result for clause ${i + 1} of ${clauses.length}…`
+            : `Classifying clause ${i + 1} of ${clauses.length} locally (${engine.backend.toUpperCase()})…`,
         },
       });
 
-      const allScores = await runNliBatch(engine, clause.text, flatHypotheses);
-      const unconditionalScore = allScores[unconditionalIndex];
+      let allScores: NliScores[];
+      if (cachedScores) {
+        allScores = cachedScores;
+        cacheHits += 1;
+      } else {
+        allScores = await runNliBatch(engine, clause.text, FLAT_HYPOTHESES);
+        setCachedScores(cacheKey, allScores);
+        freshInferences += 1;
+      }
+      const unconditionalScore = allScores[UNCONDITIONAL_INDEX];
 
       const scoredEntries = PRIVACY_TAXONOMY.map((entry, idx) => {
-        const s = slices[idx];
+        const s = CATEGORY_SLICES[idx];
         const r = pickMaxEntailment(allScores.slice(s.riskyStart, s.riskyEnd));
         const p = pickMaxEntailment(allScores.slice(s.protStart, s.protEnd));
         const bestEntailment = Math.max(r.entailment, p.entailment);

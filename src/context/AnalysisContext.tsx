@@ -10,11 +10,15 @@ import {
 } from 'react';
 import {
   checkSemanticModelCache,
+  DEFAULT_MAX_CLAUSES,
+  FAST_MAX_CLAUSES,
+  preloadSemanticModel,
   SemanticCancelledError,
   startSemanticAnalysis,
   type ModelProgressPayload,
   type RunningSemanticTask,
   type SemanticAnalysisResult,
+  type SemanticScanMode,
 } from '../lib/semantic';
 
 export type ScanStatus = 'idle' | 'scanning' | 'done' | 'error';
@@ -31,6 +35,9 @@ export interface AnalysisContextValue {
   error: string | null;
   clearError: () => void;
   modelCached: boolean | null;
+  scanMode: SemanticScanMode;
+  setScanMode: (mode: SemanticScanMode) => void;
+  preloadCachedEngine: () => void;
   runSemanticScan: (
     textOverride?: string,
     fileNameOverride?: string | null
@@ -100,8 +107,33 @@ export function AnalysisProvider({ children }: AnalysisProviderProps) {
   const [progress, setProgress] = useState<ModelProgressPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [modelCached, setModelCached] = useState<boolean | null>(null);
+  const [scanMode, setScanModeState] = useState<SemanticScanMode>(() => {
+    if (typeof window === 'undefined') return 'fast';
+    try {
+      return window.localStorage.getItem('clauseradar.scanMode') === 'full' ? 'full' : 'fast';
+    } catch {
+      return 'fast';
+    }
+  });
 
   const activeTaskRef = useRef<RunningSemanticTask | null>(null);
+  const preloadedRef = useRef(false);
+
+  const setScanMode = useCallback((mode: SemanticScanMode) => {
+    setScanModeState(mode);
+    try {
+      window.localStorage.setItem('clauseradar.scanMode', mode);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  // Warm up ONNX runtime in the background ONLY if weights are already cached on disk
+  const preloadCachedEngine = useCallback(() => {
+    if (preloadedRef.current || modelCached !== true) return;
+    preloadedRef.current = true;
+    void preloadSemanticModel();
+  }, [modelCached]);
 
   // Check whether ONNX weights are already cached in browser Cache API (non-blocking)
   useEffect(() => {
@@ -181,6 +213,7 @@ export function AnalysisProvider({ children }: AnalysisProviderProps) {
       const task = startSemanticAnalysis({
         text: targetText,
         fileName: resolvedFileName,
+        maxClauses: scanMode === 'fast' ? FAST_MAX_CLAUSES : DEFAULT_MAX_CLAUSES,
         onProgress: (update) => {
           setProgress(update);
         },
@@ -213,7 +246,7 @@ export function AnalysisProvider({ children }: AnalysisProviderProps) {
         return null;
       }
     },
-    [policyText, fileName, modelCached, result]
+    [policyText, fileName, modelCached, result, scanMode]
   );
 
   const clearAnalysis = useCallback(() => {
@@ -242,6 +275,9 @@ export function AnalysisProvider({ children }: AnalysisProviderProps) {
       error,
       clearError,
       modelCached,
+      scanMode,
+      setScanMode,
+      preloadCachedEngine,
       runSemanticScan,
       cancelScan,
       clearAnalysis,
@@ -258,6 +294,9 @@ export function AnalysisProvider({ children }: AnalysisProviderProps) {
       error,
       clearError,
       modelCached,
+      scanMode,
+      setScanMode,
+      preloadCachedEngine,
       runSemanticScan,
       cancelScan,
       clearAnalysis,

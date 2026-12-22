@@ -71,6 +71,30 @@ export function checkSemanticModelCache(): Promise<boolean> {
   });
 }
 
+export function preloadSemanticModel(): Promise<'webgpu' | 'wasm' | null> {
+  if (typeof window === 'undefined' || typeof Worker === 'undefined') {
+    return Promise.resolve(null);
+  }
+  const worker = getWorker();
+  const requestId = nextRequestId();
+  return new Promise((resolve) => {
+    const onMessage = (event: MessageEvent<WorkerResponse>) => {
+      const msg = event.data;
+      if (!msg || !('requestId' in msg) || msg.requestId !== requestId) return;
+      if (msg.type === 'preload-complete') {
+        worker.removeEventListener('message', onMessage);
+        resolve(msg.backend);
+      } else if (msg.type === 'error') {
+        worker.removeEventListener('message', onMessage);
+        resolve(null);
+      }
+    };
+    worker.addEventListener('message', onMessage);
+    const req: WorkerRequest = { type: 'preload', requestId };
+    worker.postMessage(req);
+  });
+}
+
 export interface RunningSemanticTask {
   requestId: string;
   promise: Promise<SemanticAnalysisResult>;

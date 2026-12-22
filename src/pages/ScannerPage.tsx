@@ -46,6 +46,9 @@ export default function ScannerPage() {
     error,
     clearError,
     modelCached,
+    scanMode,
+    setScanMode,
+    preloadCachedEngine,
     runSemanticScan,
     cancelScan,
     clearAnalysis,
@@ -63,6 +66,13 @@ export default function ScannerPage() {
   const isScanning = status === 'scanning';
   const isSampleLoaded = fileName === SAMPLE_FILENAME && policyText === SAMPLE_POLICY;
   const canClear = Boolean(policyText.length > 0 || fileName || dropError || validationError || error);
+
+  // Silently warm up already-cached ONNX weights as soon as the user opens /scanner
+  useEffect(() => {
+    if (modelCached === true) {
+      preloadCachedEngine();
+    }
+  }, [modelCached, preloadCachedEngine]);
 
   // Cancel cleanly if user navigates away mid-scan? No — let's keep user navigation responsive
   useEffect(() => {
@@ -462,6 +472,8 @@ export default function ScannerPage() {
               text={policyText}
               canClear={canClear}
               isScanning={isScanning}
+              scanMode={scanMode}
+              onScanModeChange={setScanMode}
               onClear={handleClear}
               onAnalyze={() => void handleAnalyze()}
             />

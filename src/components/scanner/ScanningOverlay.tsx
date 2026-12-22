@@ -124,6 +124,46 @@ export function ScanningOverlay({ visible, progress, onCancel }: ScanningOverlay
             )}
 
             {/* Current excerpt preview during real clause classification */}
+            {/* Current excerpt preview + real ETA / throughput telemetry during classification */}
+            {isClassifying && (progress?.etaSeconds || progress?.clausesPerSec || (progress?.cacheHits ?? 0) > 0) && (
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2 font-mono text-[10.5px]">
+                {typeof progress?.clausesPerSec === 'number' && (
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 tabular-nums ${
+                      isLight
+                        ? 'border-[#6d28d9]/20 bg-white/85 text-[#4c3763]'
+                        : 'border-white/10 bg-white/[0.06] text-[#c2b5d1]'
+                    }`}
+                  >
+                    {progress.clausesPerSec} clauses/s
+                  </span>
+                )}
+                {typeof progress?.etaSeconds === 'number' && (
+                  <span
+                    className="rounded-full border px-2.5 py-0.5 tabular-nums"
+                    style={{
+                      borderColor: 'rgba(var(--brand-rgb-b), 0.45)',
+                      backgroundColor: 'rgba(var(--brand-rgb-b), 0.14)',
+                      color: isLight ? 'var(--brand-a)' : 'var(--brand-b-soft)',
+                    }}
+                  >
+                    ~{progress.etaSeconds}s left
+                  </span>
+                )}
+                {(progress?.cacheHits ?? 0) > 0 && (
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 tabular-nums ${
+                      isLight
+                        ? 'border-[#047857]/28 bg-[#d1fae5] text-[#047857]'
+                        : 'border-[#34e5a6]/35 bg-[#34e5a6]/12 text-[#34e5a6]'
+                    }`}
+                  >
+                    {progress.cacheHits} cached
+                  </span>
+                )}
+              </div>
+            )}
+
             {isClassifying && progress?.currentExcerpt && (
               <p
                 className={`mt-3 max-w-full truncate rounded-lg border px-3 py-1.5 font-mono text-[10.5px] ${

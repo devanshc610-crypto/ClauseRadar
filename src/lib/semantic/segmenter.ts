@@ -1,6 +1,7 @@
 import type { SegmentedClause } from './types';
 
 export const DEFAULT_MAX_CLAUSES = 60;
+export const FAST_MAX_CLAUSES = 24;
 
 const ABBREVIATIONS = [
   'e.g.',
@@ -183,8 +184,16 @@ export function segmentPolicyText(
   }
 
   if (clauses.length > maxClauses) {
+    // Stratified sampling across the entire policy so Fast scans still cover
+    // top, middle, and bottom sections evenly instead of cutting off the end.
+    const sampled: SegmentedClause[] = [];
+    const step = clauses.length / maxClauses;
+    for (let i = 0; i < maxClauses; i++) {
+      const pick = clauses[Math.min(clauses.length - 1, Math.floor(i * step))];
+      sampled.push({ ...pick, index: i });
+    }
     return {
-      clauses: clauses.slice(0, maxClauses),
+      clauses: sampled,
       truncatedCount: clauses.length - maxClauses,
     };
   }

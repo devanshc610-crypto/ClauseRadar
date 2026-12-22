@@ -159,6 +159,8 @@ export interface SemanticAnalysisResult {
   baselineComparison: LegacyBaselineComparison;
 }
 
+export type SemanticScanMode = 'fast' | 'full';
+
 export interface ModelProgressPayload {
   stage: 'loading-model' | 'initializing' | 'classifying' | 'cached';
   file?: string;
@@ -168,6 +170,9 @@ export interface ModelProgressPayload {
   completedClauses?: number;
   totalClauses?: number;
   currentExcerpt?: string;
+  etaSeconds?: number;
+  clausesPerSec?: number;
+  cacheHits?: number;
   message: string;
 }
 

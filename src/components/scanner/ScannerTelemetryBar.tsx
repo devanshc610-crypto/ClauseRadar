@@ -1,12 +1,16 @@
-import { Loader2, Radar, Trash2, ArrowRight } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Loader2, Radar, Trash2, ArrowRight, Zap, Layers } from 'lucide-react';
 import { MagneticButton, WobblyButton } from '../motion';
 import { useTheme } from '../../context/ThemeContext';
 import { countCharacters, countWords } from '../../lib/analyzer';
+import { DEFAULT_MAX_CLAUSES, FAST_MAX_CLAUSES, type SemanticScanMode } from '../../lib/semantic';
 
 export interface ScannerTelemetryBarProps {
   text: string;
   canClear: boolean;
   isScanning: boolean;
+  scanMode: SemanticScanMode;
+  onScanModeChange: (mode: SemanticScanMode) => void;
   onClear: () => void;
   onAnalyze: () => void;
 }
@@ -15,6 +19,8 @@ export function ScannerTelemetryBar({
   text,
   canClear,
   isScanning,
+  scanMode,
+  onScanModeChange,
   onClear,
   onAnalyze,
 }: ScannerTelemetryBarProps) {
@@ -65,8 +71,60 @@ export function ScannerTelemetryBar({
         </span>
       </div>
 
-      {/* Actions */}
+      {/* Actions + Speed Mode Toggle */}
       <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
+        <div
+          role="radiogroup"
+          aria-label="Analysis depth and speed"
+          className={`inline-flex items-center rounded-xl border p-0.5 ${
+            isLight
+              ? 'border-[#6d28d9]/18 bg-white/85'
+              : 'border-[var(--glass-border)] bg-[#0d0716]/80'
+          }`}
+        >
+          {(
+            [
+              { id: 'fast', label: `Fast · ${FAST_MAX_CLAUSES}`, icon: Zap, tip: `Samples up to ${FAST_MAX_CLAUSES} clauses evenly across all sections (~2.5× faster)` },
+              { id: 'full', label: `Full · ${DEFAULT_MAX_CLAUSES}`, icon: Layers, tip: `Deep scan analyzing up to ${DEFAULT_MAX_CLAUSES} clauses` },
+            ] as const
+          ).map(({ id, label, icon: Icon, tip }) => {
+            const active = scanMode === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                disabled={isScanning}
+                title={tip}
+                onClick={() => onScanModeChange(id)}
+                className={`relative inline-flex items-center gap-1 rounded-[10px] px-2.5 py-1.5 font-mono text-[10.5px] font-medium whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50 ${
+                  active
+                    ? 'text-white'
+                    : isLight
+                      ? 'text-[#524066] hover:text-[#190e24]'
+                      : 'text-[#a99cb8] hover:text-white'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="scanner-speed-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-[10px]"
+                    style={{
+                      backgroundImage: 'linear-gradient(135deg, var(--brand-a), var(--brand-b))',
+                      boxShadow: '0 4px 14px -4px rgba(var(--brand-rgb-b), 0.6)',
+                    }}
+                  />
+                )}
+                <Icon className="relative z-10 h-3 w-3" aria-hidden="true" />
+                <span className="relative z-10">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+
         <WobblyButton
           variant="ghost"
           size="md"
